@@ -48,10 +48,13 @@ author:
 
 normative:
   RFC3161: TSA
+  RFC4648: BASE64
   RFC5280: PKIX
   RFC5652: CMS
+  RFC7519: JWT
   RFC8392: CWT
   RFC8610: CDDL
+  RFC9741: CDDL-CONTROLS
   RFC9090: CBOR-OID
   RFC9054: COSE-HASH-ALGS
   STD94: CBOR
@@ -81,6 +84,7 @@ informative:
     rc: Version 1.00
   I-D.ietf-rats-ar4si: rats-ar4si
   IANA.cwt:
+  IANA.jwt:
   IANA.cbor-tags:
   TCG-TPM2:
     author:
@@ -100,7 +104,7 @@ Epoch Markers are similar to "time ticks" and are produced and distributed by a 
 Systems receiving Epoch Markers do not need to track freshness using their own understanding of time (e.g., via a local real-time clock).
 Instead, the reception of a specific Epoch Marker establishes a new epoch that is shared among all recipients.
 This document defines Epoch Marker types, including CBOR time tags, RFC 3161 TimeStampToken, and nonce-like structures.
-It also defines a CWT Claim to embed Epoch Markers in RFC 8392 CBOR Web Tokens, which serve as vehicles for signed protocol messages.
+It also defines a CWT Claim and a JWT Claim to embed Epoch Markers in RFC 8392 CBOR Web Tokens and RFC 7519 JSON Web Tokens, respectively, which serve as vehicles for signed protocol messages.
 
 --- middle
 
@@ -133,6 +137,7 @@ To inform the design, this document discusses a number of interaction models in 
 The default container for Epoch Bell-signed Epoch Markers described in this document is CBOR Web Tokens (CWT) {{-CWT}}.
 The present document specifies an extensible set of Epoch Marker types, along with the `em` CWT claim to include them in CWTs.
 CWTs are signed using COSE {{-COSE}} and benefit from wide tool support.
+For JSON-based ecosystems, the present document also specifies the `em` JWT claim to include them in JSON Web Tokens (JWT) {{-JWT}}.
 However, CWTs are not the only containers in which Epoch Markers can be embedded.
 Epoch Markers can be included in any type of message that allows for the embedding of opaque bytes or CBOR data items.
 Examples include the Collection CMW in {{-csr-attestation}}, Evidence formats such as {{TCG-CoEvidence}} or {{-rats-eat}}, Attestation Results formats such as {{-rats-ar4si}}, or the CWT Claims Header Parameter of {{-scitt-receipts}}.
@@ -158,7 +163,8 @@ This document makes use of the following terms from other documents:
 
 {::boilerplate bcp14-tagged}
 
-In this document, CDDL {{-CDDL}} is used to describe the data formats.  The examples in {{examples}} use the Diagnostic Notation described in {{Section 8 of RFC8949@-CBOR}} and {{Appendix G of -CDDL}}.
+In this document, CDDL {{-CDDL}}, with the control operators defined in {{-CDDL-CONTROLS}}, is used to describe the data formats.
+The examples in {{examples}} use the Diagnostic Notation described in {{Section 8 of RFC8949@-CBOR}} and {{Appendix G of -CDDL}}.
 
 # Epoch IDs {#epoch-id}
 
@@ -218,6 +224,19 @@ The following Epoch Marker types are defined in this document:
 ~~~~
 {: #fig-epoch-marker-cwt
    title="Epoch Marker as a CWT Claim (CWT claim number 2000 is suggested, not yet allocated)"}
+
+## Epoch Marker as a JWT Claim {#sec-jwt-claim}
+
+The `em` JWT Claim can be used to carry an Epoch Marker in a JWT {{-JWT}}.
+The value of the `em` JWT Claim is a JSON string containing the base64url encoding (without padding; see {{Section 5 of -BASE64}}) of the CBOR-encoded Epoch Marker.
+The Epoch Marker type is therefore identified by the CBOR tag number inside the decoded value, exactly as in the CWT case.
+The CDDL below uses the `.b64u` control defined in {{Section 2.1 of -CDDL-CONTROLS}} to express this encoding.
+
+~~~~ cddl
+{::include cddl/jwt-em.cddl}
+~~~~
+{: #fig-epoch-marker-jwt
+   title="Epoch Marker as a JWT Claim"}
 
 ## Epoch Marker Types {#epoch-payloads}
 
@@ -649,7 +668,7 @@ IANA is requested to allocate the following tags in the "CBOR Tags" registry
 | 26985 | array | an "epoclet" | {{sec-epoclet}} of {{&SELF}} |
 {: #tbl-cbor-tags align="left" title="New CBOR Tags"}
 
-## New EM CWT Claim {#sec-iana-em-claim}
+## New "em" CWT Claim {#sec-iana-em-claim}
 
 This specification adds the following value to the "CBOR Web Token Claims" registry {{IANA.cwt}}.
 
@@ -659,6 +678,15 @@ This specification adds the following value to the "CBOR Web Token Claims" regis
 * Claim Value Type(s): CBOR-tagged Epoch ID
 * Change Controller: IETF
 * Specification Document(s): {{sec-epoch-markers}} of {{&SELF}}
+
+## New "em" JWT Claim {#sec-iana-em-jwt-claim}
+
+This specification adds the following value to the "JSON Web Token Claims" registry {{IANA.jwt}}.
+
+* Claim Name: em
+* Claim Description: Epoch Marker
+* Change Controller: IETF
+* Specification Document(s): {{sec-jwt-claim}} of {{&SELF}}
 
 ## New Media Type `application/epoch-marker+cbor`
 
@@ -780,6 +808,14 @@ The encoded data item in CBOR pretty-printed form (hex with comments) is shown i
 ~~~~
 {: #fig-ex-2-pretty
    title="CBOR Epoch Marker based on `etime` carried within a CWT (pretty hex)"}
+
+The example in {{fig-ex-jwt}} shows the Epoch Marker of {{fig-ex-1}} carried in the `em` claim of a JWT Claims Set.
+
+~~~~ json
+{::include cddl/examples/1-jwt.diag}
+~~~~
+{: #fig-ex-jwt
+   title="JWT Claims Set carrying an `etime` Epoch Marker"}
 
 ## RFC 3161 TSTInfo {#classic-tstinfo}
 
