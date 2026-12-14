@@ -134,7 +134,7 @@ Internet-Draft                Epoch Markers                December 2026
      10.1.  Normative References . . . . . . . . . . . . . . . . . .  26
      10.2.  Informative References . . . . . . . . . . . . . . . . .  29
    Appendix A.  Examples . . . . . . . . . . . . . . . . . . . . . .  30
-     A.1.  RFC 3161 TSTInfo  . . . . . . . . . . . . . . . . . . . .  32
+     A.1.  RFC 3161 TSTInfo  . . . . . . . . . . . . . . . . . . . .  33
    Acknowledgements  . . . . . . . . . . . . . . . . . . . . . . . .  33
    Authors' Addresses  . . . . . . . . . . . . . . . . . . . . . . .  33
 
@@ -251,10 +251,10 @@ Internet-Draft                Epoch Markers                December 2026
    BCP 14 [RFC2119] [RFC8174] when, and only when, they appear in all
    capitals, as shown here.
 
-   In this document, CDDL [RFC8610] is used to describe the data
-   formats.  The examples in Appendix A use the Diagnostic Notation
-   described in Section 8 of RFC 8949 [STD94] and Appendix G of
-   [RFC8610].
+   In this document, CDDL [RFC8610], with the control operators defined
+   in [RFC9741], is used to describe the data formats.  The examples in
+   Appendix A use the Diagnostic Notation described in Section 8 of RFC
+   8949 [STD94] and Appendix G of [RFC8610].
 
 2.  Epoch IDs
 
@@ -354,7 +354,7 @@ Internet-Draft                Epoch Markers                December 2026
    Epoch Marker type by referencing its CBOR tag number.  For example,
    an Epoch Marker can be used to construct a CBOR-based trusted time
    stamp token, similar in function to a [RFC3161] TimeStampToken, using
-   CWT and the em Claim defined in this document (see Figure 6 for an
+   CWT and the em Claim defined in this document (see Figure 7 for an
    illustration).  The value(s) that an Epoch Marker represents are
    intended to demonstrate freshness of messages and protocols.  Epoch
    Bell-signed Epoch Markers can also serve other purposes in cases
@@ -376,7 +376,7 @@ Internet-Draft                Epoch Markers                December 2026
    are used in do not necessarily have a hard-coded message imprint, as
    is always the case with [RFC3161] TimeStampTokens.  This means that
    not all Epoch Marker types support binding a message to an Epoch
-   Marker (unlike the example in Figure 6.
+   Marker (unlike the example in Figure 7.
 
    The following Epoch Marker types are defined in this document:
 
@@ -420,7 +420,17 @@ Internet-Draft                Epoch Markers                December 2026
    the base64url encoding (without padding; see Section 5 of [RFC4648])
    of the CBOR-encoded Epoch Marker.  The Epoch Marker type is therefore
    identified by the CBOR tag number inside the decoded value, exactly
-   as in the CWT case.
+   as in the CWT case.  The CDDL below uses the .b64u control defined in
+   Section 2.1 of [RFC9741] to express this encoding.
+
+   jwt-em = {
+     "em": jwt-epoch-marker
+     * tstr => any
+   }
+
+   jwt-epoch-marker = tstr .b64u (bytes .cbor epoch-marker)
+
+                   Figure 3: Epoch Marker as a JWT Claim
 
 4.2.  Epoch Marker Types
 
@@ -432,16 +442,6 @@ Internet-Draft                Epoch Markers                December 2026
    (tdate, RFC3339 time as a string), tag 1 (time, POSIX time as int or
    float), or tag 1001 (extended time data item).
 
-   cbor-time = tdate / time / etime
-
-   ;# import etime from rfc9581
-
-
-
-
-
-
-
 
 
 
@@ -449,6 +449,10 @@ Birkholz, et al.          Expires 17 June 2027                  [Page 8]
 
 Internet-Draft                Epoch Markers                December 2026
 
+
+   cbor-time = tdate / time / etime
+
+   ;# import etime from rfc9581
 
    The CBOR Time Tag represents a freshly sourced timestamp represented
    as either time or tdate (Sections 3.4.2 and 3.4.1 of RFC 8949
@@ -495,16 +499,14 @@ Internet-Draft                Epoch Markers                December 2026
        BF4EE9143EF2329B1B778974AAD445064940B9CAE373C9E35A7B23361282698F
    }
 
-   This is the sha-256 hash of the string "EPOCH_BELL".
-
-
-
 
 
 Birkholz, et al.          Expires 17 June 2027                  [Page 9]
 
 Internet-Draft                Epoch Markers                December 2026
 
+
+   This is the sha-256 hash of the string "EPOCH_BELL".
 
    The TimeStampToken obtained from the TSA MUST be stripped of the TSA
    signature.  Only the TSTInfo is to be kept the rest MUST be
@@ -552,8 +554,6 @@ Internet-Draft                Epoch Markers                December 2026
    The following describes each member of the TST-info-based-on-CBOR-
    time-tag map.
 
-   version:
-      The integer value 1.  Cf. version, Section 2.4.2 of [RFC3161].
 
 
 
@@ -561,6 +561,9 @@ Birkholz, et al.          Expires 17 June 2027                 [Page 10]
 
 Internet-Draft                Epoch Markers                December 2026
 
+
+   version:
+      The integer value 1.  Cf. version, Section 2.4.2 of [RFC3161].
 
    policy:
       A [RFC9090] object identifier tag (111 or 112) representing the
@@ -607,9 +610,6 @@ Internet-Draft                Epoch Markers                December 2026
    Fixing key 1 for the base time and profiling key -8 provide a
    consistent shape for the profiled etime maps consumed by Epoch
    Markers without changing the meaning of the corresponding keys in
-   [RFC9581].  Key 1 is pinned so all profiled etime values share the
-   same base-time representation, and key -8 is specialized to carry the
-   accuracy bound expected by the TSA-style timestamps used here.  The
 
 
 
@@ -618,6 +618,9 @@ Birkholz, et al.          Expires 17 June 2027                 [Page 11]
 Internet-Draft                Epoch Markers                December 2026
 
 
+   [RFC9581].  Key 1 is pinned so all profiled etime values share the
+   same base-time representation, and key -8 is specialized to carry the
+   accuracy bound expected by the TSA-style timestamps used here.  The
    permissive * int => any entry remains to allow other members defined
    by [RFC9581] and future extensions; implementations still rely on
    [RFC9581] for the full semantics and validation of etime beyond the
@@ -661,11 +664,8 @@ Internet-Draft                Epoch Markers                December 2026
 
    An Epoch Tick is a single opaque blob sent to multiple consumers.
 
-   ; Epoch-Tick
 
-   epoch-tick = tstr / bstr / int
 
-   The following describes the epoch-tick type.
 
 
 
@@ -673,6 +673,12 @@ Birkholz, et al.          Expires 17 June 2027                 [Page 12]
 
 Internet-Draft                Epoch Markers                December 2026
 
+
+   ; Epoch-Tick
+
+   epoch-tick = tstr / bstr / int
+
+   The following describes the epoch-tick type.
 
    epoch-tick:
       Either a string, a byte string, or an integer used by RATS roles
@@ -716,12 +722,6 @@ Internet-Draft                Epoch Markers                December 2026
    The Epoch Bell MUST provide the entire epoch-tick-list as an Epoch
    Bell-signed Epoch Marker.  Once a receiver has verified and retained
    that list, it can use each extracted Epoch Tick value independently,
-   with no attached Epoch Bell signature.  Epoch Tick List cannot be
-   used in cases where the issuer needs to be verified for each Epoch
-   Tick individually during use.
-
-
-
 
 
 
@@ -729,6 +729,10 @@ Birkholz, et al.          Expires 17 June 2027                 [Page 13]
 
 Internet-Draft                Epoch Markers                December 2026
 
+
+   with no attached Epoch Bell signature.  Epoch Tick List cannot be
+   used in cases where the issuer needs to be verified for each Epoch
+   Tick individually during use.
 
 4.2.5.1.  Creation
 
@@ -773,10 +777,6 @@ Internet-Draft                Epoch Markers                December 2026
    switching to a new signing key or Epoch Bell identity, so that
    receivers do not mistake the new values for rollback.
 
-   The Epoch Bell MUST NOT wrap the counter on overflow.  When the
-   counter space is about to be exhausted, the Epoch Bell MUST start a
-   new counter context.
-
 
 
 
@@ -785,6 +785,10 @@ Birkholz, et al.          Expires 17 June 2027                 [Page 14]
 
 Internet-Draft                Epoch Markers                December 2026
 
+
+   The Epoch Bell MUST NOT wrap the counter on overflow.  When the
+   counter space is about to be exhausted, the Epoch Bell MUST start a
+   new counter context.
 
 4.2.6.2.  Usage
 
@@ -831,10 +835,6 @@ Internet-Draft                Epoch Markers                December 2026
       pool.  It is used to identify the key used to compute the AuthTag.
       Its interpretation is deployment-specific.
 
-   Timestamp:
-
-
-
 
 
 Birkholz, et al.          Expires 17 June 2027                 [Page 15]
@@ -842,6 +842,7 @@ Birkholz, et al.          Expires 17 June 2027                 [Page 15]
 Internet-Draft                Epoch Markers                December 2026
 
 
+   Timestamp:
       The time associated with the current epoch encoded as the CBOR tag
       for POSIX time.  It MUST use the int format.  The CBOR tag MUST be
       removed.  Note that this encoding restricts the granularity of
@@ -885,7 +886,6 @@ Internet-Draft                Epoch Markers                December 2026
 
    Time MUST be sourced from a trusted clock (see Section 10.1 of
    [RFC9334]).
-
 
 
 
@@ -1028,7 +1028,7 @@ Internet-Draft                Epoch Markers                December 2026
 
    END
 
-            Figure 3: Epoch Bell Extended Key Usage ASN.1 Module
+            Figure 4: Epoch Bell Extended Key Usage ASN.1 Module
 
 7.  Security Considerations
 
@@ -1534,6 +1534,11 @@ Internet-Draft                Epoch Markers                December 2026
               Period", RFC 9581, DOI 10.17487/RFC9581, August 2024,
               <https://www.rfc-editor.org/rfc/rfc9581>.
 
+   [RFC9741]  Bormann, C., "Concise Data Definition Language (CDDL):
+              Additional Control Operators for the Conversion and
+              Processing of Text", RFC 9741, DOI 10.17487/RFC9741, March
+              2025, <https://www.rfc-editor.org/rfc/rfc9741>.
+
    [STD94]    Internet Standard 94,
               <https://www.rfc-editor.org/info/std94>.
               At the time of writing, this STD comprises the following:
@@ -1557,11 +1562,6 @@ Internet-Draft                Epoch Markers                December 2026
               DOI 10.17487/RFC9338, December 2022,
               <https://www.rfc-editor.org/info/rfc9338>.
 
-   [X.680]    International Telephone and Telegraph Consultative
-              Committee, "Abstract Syntax Notation One (ASN.1):
-              Specification of basic notation", CCITT Recommendation
-              X.680, July 2002.
-
 
 
 
@@ -1569,6 +1569,11 @@ Birkholz, et al.          Expires 17 June 2027                 [Page 28]
 
 Internet-Draft                Epoch Markers                December 2026
 
+
+   [X.680]    International Telephone and Telegraph Consultative
+              Committee, "Abstract Syntax Notation One (ASN.1):
+              Specification of basic notation", CCITT Recommendation
+              X.680, July 2002.
 
    [X.690]    International Telephone and Telegraph Consultative
               Committee, "ASN.1 encoding rules: Specification of basic
@@ -1612,11 +1617,6 @@ Internet-Draft                Epoch Markers                December 2026
    [IANA.jwt] IANA, "JSON Web Token (JWT)",
               <https://www.iana.org/assignments/jwt>.
 
-   [RFC8613]  Selander, G., Mattsson, J., Palombini, F., and L. Seitz,
-              "Object Security for Constrained RESTful Environments
-              (OSCORE)", RFC 8613, DOI 10.17487/RFC8613, July 2019,
-              <https://www.rfc-editor.org/rfc/rfc8613>.
-
 
 
 
@@ -1625,6 +1625,11 @@ Birkholz, et al.          Expires 17 June 2027                 [Page 29]
 
 Internet-Draft                Epoch Markers                December 2026
 
+
+   [RFC8613]  Selander, G., Mattsson, J., Palombini, F., and L. Seitz,
+              "Object Security for Constrained RESTful Environments
+              (OSCORE)", RFC 8613, DOI 10.17487/RFC8613, July 2019,
+              <https://www.rfc-editor.org/rfc/rfc8613>.
 
    [RFC9334]  Birkholz, H., Thaler, D., Richardson, M., Smith, N., and
               W. Pan, "Remote ATtestation procedureS (RATS)
@@ -1662,8 +1667,20 @@ Internet-Draft                Epoch Markers                December 2026
 
 Appendix A.  Examples
 
-   The example in Figure 4 shows an Epoch Marker with an etime as the
+   The example in Figure 5 shows an Epoch Marker with an etime as the
    Epoch Marker type.
+
+
+
+
+
+
+
+
+Birkholz, et al.          Expires 17 June 2027                 [Page 30]
+
+Internet-Draft                Epoch Markers                December 2026
+
 
    / epoch-marker for
      1996-12-19T16:39:57-08:00[America//Los_Angeles][u-ca=hebrew] /
@@ -1673,17 +1690,10 @@ Appendix A.  Examples
      -11: { "u-ca": "hebrew" }
    })
 
-               Figure 4: CBOR Epoch Marker based on `etime`)
-
-
-
-Birkholz, et al.          Expires 17 June 2027                 [Page 30]
-
-Internet-Draft                Epoch Markers                December 2026
-
+               Figure 5: CBOR Epoch Marker based on `etime`)
 
    The encoded data item in CBOR pretty-printed form (hex with comments)
-   is shown in Figure 5.
+   is shown in Figure 6.
 
    d9 03e9                                 # tag(1001)
       a3                                   # map(3)
@@ -1699,10 +1709,34 @@ Internet-Draft                Epoch Markers                December 2026
             66                             # text(6)
                686562726577                # "hebrew"
 
-         Figure 5: CBOR Epoch Marker based on `etime` (pretty hex)
+         Figure 6: CBOR Epoch Marker based on `etime` (pretty hex)
 
-   The example in Figure 6 shows an Epoch Marker with an etime as the
+   The example in Figure 7 shows an Epoch Marker with an etime as the
    Epoch Marker type carried within a CWT.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+Birkholz, et al.          Expires 17 June 2027                 [Page 31]
+
+Internet-Draft                Epoch Markers                December 2026
+
 
    =============== NOTE: '\' line wrapping per RFC 8792 ================
 
@@ -1727,19 +1761,10 @@ Internet-Draft                Epoch Markers                December 2026
      / signature / h'737461747574617279'
    ])
 
-     Figure 6: CBOR Epoch Marker based on `etime` carried within a CWT
-
-
-
-
-
-Birkholz, et al.          Expires 17 June 2027                 [Page 31]
-
-Internet-Draft                Epoch Markers                December 2026
-
+     Figure 7: CBOR Epoch Marker based on `etime` carried within a CWT
 
    The encoded data item in CBOR pretty-printed form (hex with comments)
-   is shown in Figure 7.
+   is shown in Figure 8.
 
    =============== NOTE: '\' line wrapping per RFC 8792 ================
 
@@ -1762,37 +1787,34 @@ Internet-Draft                Epoch Markers                December 2026
          49                                # bytes(9)
             737461747574617279             # "statutary"
 
-     Figure 7: CBOR Epoch Marker based on `etime` carried within a CWT
-                                (pretty hex)
-
-A.1.  RFC 3161 TSTInfo
-
-   As a reference for the definition of TST-info-based-on-CBOR-time-tag
-   the code block below depicts the original layout of the TSTInfo
-   structure from [RFC3161].
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
 
 Birkholz, et al.          Expires 17 June 2027                 [Page 32]
 
 Internet-Draft                Epoch Markers                December 2026
 
+
+     Figure 8: CBOR Epoch Marker based on `etime` carried within a CWT
+                                (pretty hex)
+
+   The example in Figure 9 shows the Epoch Marker of Figure 5 carried in
+   the em claim of a JWT Claims Set.
+
+   {
+     "em": "2QPpowEaMrngXSlzQW1lcmljYS9Mb3NfQW5nZWxlcyqhZHUtY2FmaGVicmV3",
+     "iss": "ACME epoch bell",
+     "aud": "ACME protocol clients",
+     "nbf": 1757929800,
+     "exp": 1757929860
+   }
+
+         Figure 9: JWT Claims Set carrying an `etime` Epoch Marker
+
+A.1.  RFC 3161 TSTInfo
+
+   As a reference for the definition of TST-info-based-on-CBOR-time-tag
+   the code block below depicts the original layout of the TSTInfo
+   structure from [RFC3161].
 
    TSTInfo ::= SEQUENCE  {
       version                      INTEGER  { v1(1) },
@@ -1820,6 +1842,14 @@ Acknowledgements
 
 Authors' Addresses
 
+
+
+
+Birkholz, et al.          Expires 17 June 2027                 [Page 33]
+
+Internet-Draft                Epoch Markers                December 2026
+
+
    Henk Birkholz
    Fraunhofer SIT
    Rheinstrasse 75
@@ -1842,14 +1872,6 @@ Authors' Addresses
    Ionuț Mihalcea
    Arm
    United Kingdom
-
-
-
-Birkholz, et al.          Expires 17 June 2027                 [Page 33]
-
-Internet-Draft                Epoch Markers                December 2026
-
-
    Email: ionut.mihalcea@arm.com
 
 
@@ -1860,28 +1882,6 @@ Internet-Draft                Epoch Markers                December 2026
    Germany
    Phone: +49-421-218-63921
    Email: cabo@tzi.org
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
 
 
