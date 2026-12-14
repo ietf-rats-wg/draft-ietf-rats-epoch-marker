@@ -1,0 +1,6 @@
+jwt-em = {
+  "em": jwt-epoch-marker
+  * tstr => any
+}
+
+jwt-epoch-marker = tstr .b64u (bytes .cbor epoch-marker)

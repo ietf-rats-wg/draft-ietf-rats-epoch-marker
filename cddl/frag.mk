@@ -25,3 +25,16 @@ CWT_EM_FRAGS += epoclet.cddl
 CWT_EM_FRAGS += non-empty.cddl
 
 CWT_EM_EXAMPLES := examples/1-cwt.diag
+
+JWT_EM_FRAGS := jwt-em.cddl
+JWT_EM_FRAGS += epoch-marker.cddl
+JWT_EM_FRAGS += cbor-time-tag.cddl
+JWT_EM_FRAGS += classical-rfc3161-tst-info.cddl
+JWT_EM_FRAGS += multi-nonce-list.cddl
+JWT_EM_FRAGS += multi-nonce.cddl
+JWT_EM_FRAGS += strictly-monotonic-counter.cddl
+JWT_EM_FRAGS += tst-info.cddl
+JWT_EM_FRAGS += epoclet.cddl
+JWT_EM_FRAGS += non-empty.cddl
+
+JWT_EM_EXAMPLES := examples/1-jwt.diag
